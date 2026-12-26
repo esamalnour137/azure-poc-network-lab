@@ -1,3 +1,9 @@
+parameters:
+  - name: destroy
+    displayName: 'Run Terraform Destroy (Teardown Lab Resources)'
+    type: boolean
+    default: false
+
 trigger:
   branches:
     include:
@@ -17,10 +23,11 @@ variables:
 
 stages:
   # ==========================================
-  # STAGE 1: Validate & Generate Plan
+  # STAGE 1: Validate & Generate Plan (or Destroy Plan)
   # ==========================================
   - stage: Plan
-    displayName: 'Terraform Plan'
+    displayName: ${{ if eq(parameters.destroy, true) }}:'Terraform Plan (DESTROY)'
+    ${{ else }}:'Terraform Plan'
     jobs:
       - job: TerraformPlan
         displayName: 'Init, Validate & Plan'
@@ -53,22 +60,30 @@ stages:
                 terraform fmt -check -recursive || echo "##vso[task.logissue type=warning]Code is not formatted with terraform fmt"
                 terraform init -input=false
                 terraform validate
-                terraform plan -input=false -out=tfplan
+
+                if [ "${{ parameters.destroy }}" == "True" ]; then
+                  echo "##[warning]Generating DESTROY plan..."
+                  terraform plan -destroy -input=false -out=tfplan
+                else
+                  terraform plan -input=false -out=tfplan
+                fi
 
           - publish: $(workingDirectory)/tfplan
             artifact: tfplan
             displayName: 'Publish Plan Artifact'
 
   # ==========================================
-  # STAGE 2: Manual Approval & Apply
+  # STAGE 2: Manual Approval & Apply (or Destroy)
   # ==========================================
   - stage: Apply
-    displayName: 'Terraform Apply'
+    displayName: ${{ if eq(parameters.destroy, true) }}:'Terraform Destroy'
+    ${{ else }}:'Terraform Apply'
     dependsOn: Plan
     condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
     jobs:
       - deployment: TerraformApply
-        displayName: 'Apply Infrastructure Changes'
+        displayName: ${{ if eq(parameters.destroy, true) }}:'Destroy Infrastructure Resources'
+        ${{ else }}:'Apply Infrastructure Changes'
         environment: 'prod'
         strategy:
           runOnce:
@@ -87,7 +102,7 @@ stages:
                   displayName: 'Install Terraform CLI'
 
                 - task: AzureCLI@2
-                  displayName: 'Terraform Init & Apply (OIDC)'
+                  displayName: 'Terraform Init & Execute Plan (OIDC)'
                   inputs:
                     azureSubscription: $(serviceConnection)
                     scriptType: 'bash'
