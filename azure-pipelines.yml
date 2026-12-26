@@ -26,8 +26,10 @@ stages:
   # STAGE 1: Validate & Generate Plan (or Destroy Plan)
   # ==========================================
   - stage: Plan
-    displayName: ${{ if eq(parameters.destroy, true) }}:'Terraform Plan (DESTROY)'
-    ${{ else }}:'Terraform Plan'
+    ${{ if eq(parameters.destroy, true) }}:
+      displayName: 'Terraform Plan (DESTROY)'
+    ${{ else }}:
+      displayName: 'Terraform Plan'
     jobs:
       - job: TerraformPlan
         displayName: 'Init, Validate & Plan'
@@ -76,14 +78,18 @@ stages:
   # STAGE 2: Manual Approval & Apply (or Destroy)
   # ==========================================
   - stage: Apply
-    displayName: ${{ if eq(parameters.destroy, true) }}:'Terraform Destroy'
-    ${{ else }}:'Terraform Apply'
+    ${{ if eq(parameters.destroy, true) }}:
+      displayName: 'Terraform Destroy'
+    ${{ else }}:
+      displayName: 'Terraform Apply'
     dependsOn: Plan
     condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
     jobs:
       - deployment: TerraformApply
-        displayName: ${{ if eq(parameters.destroy, true) }}:'Destroy Infrastructure Resources'
-        ${{ else }}:'Apply Infrastructure Changes'
+        ${{ if eq(parameters.destroy, true) }}:
+          displayName: 'Destroy Infrastructure Resources'
+        ${{ else }}:
+          displayName: 'Apply Infrastructure Changes'
         environment: 'prod'
         strategy:
           runOnce:
