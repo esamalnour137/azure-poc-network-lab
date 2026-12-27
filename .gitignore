@@ -25,3 +25,7 @@ terraform.rc
 
 # Ignore saved plan files
 *.tfplan
+
+# Private keys
+*.pem
+*.key
