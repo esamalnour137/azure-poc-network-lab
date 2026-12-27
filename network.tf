@@ -61,3 +61,13 @@ resource "azurerm_subnet_network_security_group_association" "workload" {
   subnet_id                 = azurerm_subnet.workload.id
   network_security_group_id = azurerm_network_security_group.workload.id
 }
+
+import {
+  to = azurerm_resource_group.existing
+  id = "/subscriptions/9705c91f-9ee9-469b-a959-9cf5ccecacb3/resourceGroups/existing"
+}
+
+resource "azurerm_resource_group" "existing" {
+  name     = "existing"
+  location = "canadacentral"
+}
